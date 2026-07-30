@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Kearsipan Digital — KPU Kabupaten Ende</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
+                }
+            }
+        }
+    </script>
+    <style>
+        ::selection { background: #14532d; color: #fff; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .reveal {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: opacity 0.8s cubic-bezier(0.25, 1, 0.5, 1),
+                        transform 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+        @keyframes shimmer {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .shimmer-btn { position: relative; overflow: hidden; }
+        .shimmer-btn::before {
+            content: '';
+            position: absolute;
+            inset: -200%;
+            background: conic-gradient(from 270deg, transparent 0deg, rgba(255,255,255,0.15) 90deg, transparent 90deg);
+            animation: shimmer 4s linear infinite;
+        }
+        .shimmer-btn > span { position: relative; z-index: 1; }
+        .sidebar-link { transition: all 0.2s ease; }
+        .sidebar-link:hover, .sidebar-link.active {
+            background: rgba(22, 163, 74, 0.08);
+            color: #16a34a;
+            border-left-color: #16a34a;
+        }
+        .table-row { transition: background 0.15s ease; }
+        .table-row:hover { background: rgba(22, 163, 74, 0.03); }
+        .card-hover { transition: all 0.3s ease; }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1);
+            border-color: rgba(22, 163, 74, 0.3);
+        }
+        .toast { animation: toastIn 0.4s cubic-bezier(0.25, 1, 0.5, 1) forwards; }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes toastOut {
+            from { opacity: 1; transform: translateY(0) scale(1); }
+            to { opacity: 0; transform: translateY(20px) scale(0.95); }
+        }
+        .badge-berita { background: #fef3c7; color: #92400e; }
+        .badge-sk-ketua { background: #dbeafe; color: #1e40af; }
+        .badge-sk-sekretaris { background: #e0e7ff; color: #3730a3; }
+        .badge-surat-masuk { background: #d1fae5; color: #065f46; }
+        .badge-surat-keluar { background: #fce7f3; color: #9d174d; }
+        .modal-overlay { transition: opacity 0.3s ease; }
+        .modal-content { transition: transform 0.3s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.3s ease; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f5f5f4; }
+        ::-webkit-scrollbar-thumb { background: #d4d4d4; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #a3a3a3; }
+        @keyframes pulse-dot { 50% { opacity: 0.5; } }
+        .pulse-dot { animation: pulse-dot 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    </style>
+</head>
+<body class="bg-neutral-50 text-neutral-900 antialiased">
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-[100] flex flex-col gap-3"></div>
+
+    <!-- Modal Detail -->
+    <div id="detail-modal" class="fixed inset-0 z-[90] hidden">
+        <div class="modal-overlay absolute inset-0 bg-black/50 backdrop-blur-sm" onclick="closeModal()"></div>
+        <div class="modal-content absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl bg-white rounded-2xl shadow-2xl max-h-[85vh] overflow-y-auto">
+            <div id="modal-body"></div>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+    <header id="header" class="fixed top-0 left-0 right-0 z-50 transition-all duration-500 py-5 border-b border-transparent">
+        <div class="max-w-screen-2xl mx-auto px-6 lg:px-10 flex items-center justify-between">
+            <a href="#" class="flex items-center gap-3 group">
+                <div class="w-10 h-10 bg-green-600 rounded-lg flex items-center justify-center shadow-lg shadow-green-900/20 group-hover:scale-110 transition-transform duration-300">
+                    <i data-lucide="landmark" class="w-5 h-5 text-white"></i>
+                </div>
+                <div class="hidden sm:block">
+                    <div class="text-sm font-bold tracking-tight leading-none">KPU KAB. ENDE</div>
+                    <div class="text-[10px] font-semibold uppercase tracking-widest text-neutral-400 mt-0.5">Sistem Kearsipan Digital</div>
+                </div>
+            </a>
+            <nav class="hidden lg:flex items-center gap-1">
+                <a href="#beranda" class="px-4 py-2 text-xs font-semibold uppercase tracking-widest text-neutral-600 hover:text-green-600 transition-colors rounded-lg hover:bg-green-50">Beranda</a>
+                <a href="#arsip" class="px-4 py-2 text-xs font-semibold uppercase tracking-widest text-neutral-600 hover:text-green-600 transition-colors rounded-lg hover:bg-green-50">Arsip</a>
+                <a href="#statistik" class="px-4 py-2 text-xs font-semibold uppercase tracking-widest text-neutral-600 hover:text-green-600 transition-colors rounded-lg hover:bg-green-50">Statistik</a>
+                <a href="#tentang" class="px-4 py-2 text-xs font-semibold uppercase tracking-widest text-neutral-600 hover:text-green-600 transition-colors rounded-lg hover:bg-green-50">Tentang</a>
+            </nav>
+            <div class="flex items-center gap-3">
+                <button onclick="showToast('Fitur login akan segera tersedia', 'info')" class="hidden md:flex items-center gap-2 px-5 py-2.5 bg-green-600 text-white text-xs font-bold uppercase tracking-widest rounded-full hover:scale-105 hover:-translate-y-0.5 transition-all duration-300 shadow-lg shadow-green-900/20">
+                    <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
+                    <span>Login</span>
+                </button>
+                <button onclick="toggleMobileMenu()" class="lg:hidden w-10 h-10 flex items-center justify-center rounded-xl hover:bg-neutral-100 transition-colors">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+        <div id="mobile-menu" class="lg:hidden hidden absolute top-full left-0 right-0 bg-white/95 backdrop-blur-md border-b border-neutral-200 shadow-xl">
+            <div class="max-w-screen-2xl mx-auto px-6 py-4 flex flex-col gap-1">
+                <a href="#beranda" onclick="closeMobileMenu()" class="px-4 py-3 text-sm font-semibold text-neutral-600 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors">Beranda</a>
+                <a href="#arsip" onclick="closeMobileMenu()" class="px-4 py-3 text-sm font-semibold text-neutral-600 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors">Arsip Dokumen</a>
+                <a href="#statistik" onclick="closeMobileMenu()" class="px-4 py-3 text-sm font-semibold text-neutral-600 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors">Statistik</a>
+                <a href="#tentang" onclick="closeMobileMenu()" class="px-4 py-3 text-sm font-semibold text-neutral-600 hover:text-green-600 hover:bg-green-50 rounded-lg transition-colors">Tentang</a>
+                <button onclick="showToast('Fitur login akan segera tersedia', 'info'); closeMobileMenu()" class="mt-2 px-4 py-3 bg-green-600 text-white text-sm font-bold rounded-lg text-center">Login</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- HERO -->
+    <section id="beranda" class="relative min-h-screen flex items-center overflow-hidden bg-neutral-950">
+        <div class="absolute inset-0">
+            <img src="https://picsum.photos/seed/ende-ntt-govt/1920/1080.jpg" alt="" class="w-full h-full object-cover opacity-30 scale-105">
+            <div class="absolute inset-0 bg-gradient-to-r from-neutral-950 via-neutral-950/90 to-neutral-950/40"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-neutral-950 via-transparent to-transparent"></div>
+        </div>
+        <div class="absolute top-1/4 -left-40 w-[600px] h-[600px] bg-green-900/20 rounded-full blur-[100px]"></div>
+        <div class="absolute bottom-0 right-0 w-[400px] h-[400px] bg-green-800/10 rounded-full blur-[100px]"></div>
+
+        <div class="relative max-w-screen-2xl mx-auto px-6 lg:px-10 pt-32 pb-20 w-full">
+            <div class="grid lg:grid-cols-12 gap-12 lg:gap-20 items-center">
+                <div class="lg:col-span-7">
+                    <div class="reveal">
+                        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-green-500/30 bg-green-500/5 backdrop-blur-sm mb-8">
+                            <span class="w-1.5 h-1.5 rounded-full bg-green-500 pulse-dot"></span>
+                            <span class="text-[10px] font-bold uppercase tracking-widest text-green-400">Sistem Kearsipan Aktif</span>
+                        </div>
+                    </div>
+                    <h1 class="reveal text-5xl sm:text-6xl lg:text-7xl font-semibold text-white leading-[1.05] tracking-tighter mb-6" style="transition-delay:100ms">
+                        Arsip Digital<br>
+                        <span class="bg-clip-text text-transparent bg-gradient-to-r from-green-400 to-emerald-600">KPU Kabupaten</span><br>
+                        Ende
+                    </h1>
+                    <p class="reveal text-lg text-neutral-400 leading-relaxed max-w-xl mb-10" style="transition-delay:200ms">
+                        Sistem pengelolaan arsip terpadu untuk Berita Acara, Surat Keputusan, Surat Masuk, dan Surat Keluar. Tersedia kapan saja, di mana saja.
+                    </p>
+                    <div class="reveal flex flex-wrap gap-4" style="transition-delay:300ms">
+                        <a href="#arsip" class="shimmer-btn inline-flex items-center gap-3 px-8 py-4 bg-green-600 text-white text-xs font-bold uppercase tracking-widest rounded-full hover:scale-105 hover:-translate-y-1 transition-all duration-300 shadow-xl shadow-green-900/30">
+                            <span class="flex items-center gap-3"><i data-lucide="folder-search" class="w-4 h-4"></i> Cari Arsip</span>
+                        </a>
+                        <a href="#statistik" class="inline-flex items-center gap-3 px-8 py-4 border border-white/20 text-white text-xs font-bold uppercase tracking-widest rounded-full hover:bg-white/5 hover:border-white/40 transition-all duration-300">
+                            <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Lihat Statistik
+                        </a>
+                    </div>
+                </div>
+                <div class="lg:col-span-5">
+                    <div class="reveal" style="transition-delay:400ms">
+                        <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6 lg:p-8">
+                            <div class="flex items-center gap-3 mb-6">
+                                <div class="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center">
+                                    <i data-lucide="search" class="w-4 h-4 text-green-400"></i>
+                                </div>
+                                <span class="text-sm font-semibold text-white">Pencarian Cepat</span>
+                            </div>
+                            <div class="relative mb-4">
+                                <input type="text" id="hero-search" placeholder="Cari nomor surat, perihal..." class="w-full px-4 py-3.5 bg-white/10 border border-white/10 rounded-xl text-white placeholder-neutral-500 text-sm focus:outline-none focus:border-green-500/50 focus:ring-2 focus:ring-green-500/20 transition-all" onkeydown="if(event.key==='Enter') heroSearch()">
+                                <button onclick="heroSearch()" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-green-600 flex items-center justify-center hover:bg-green-500 transition-colors">
+                                    <i data-lucide="arrow-right" class="w-4 h-4 text-white"></i>
+                                </button>
+                            </div>
+                            <div class="text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-3">Kategori Populer</div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="filterFromHero('berita-acara')" class="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-white/5 border border-white/5 hover:border-green-500/30 hover:bg-green-500/5 transition-all text-left group">
+                                    <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                                    <span class="text-xs text-neutral-400 group-hover:text-white transition-colors">Berita Acara</span>
+                                </button>
+                                <button onclick="filterFromHero('sk-ketua')" class="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-white/5 border border-white/5 hover:border-green-500/30 hover:bg-green-500/5 transition-all text-left group">
+                                    <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+                                    <span class="text-xs text-neutral-400 group-hover:text-white transition-colors">SK Ketua</span>
+                                </button>
+                                <button onclick="filterFromHero('sk-sekretaris')" class="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-white/5 border border-white/5 hover:border-green-500/30 hover:bg-green-500/5 transition-all text-left group">
+                                    <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                                    <span class="text-xs text-neutral-400 group-hover:text-white transition-colors">SK Sekretaris</span>
+                                </button>
+                                <button onclick="filterFromHero('surat-masuk')" class="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-white/5 border border-white/5 hover:border-green-500/30 hover:bg-green-500/5 transition-all text-left group">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                                    <span class="text-xs text-neutral-400 group-hover:text-white transition-colors">Surat Masuk</span>
+                                </button>
+                                <button onclick="filterFromHero('surat-keluar')" class="flex items-center gap-2 px-3 py-2.5 rounded-lg bg-white/5 border border-white/5 hover:border-green-500/30 hover:bg-green-500/5 transition-all text-left group col-span-2">
+                                    <span class="w-2 h-2 rounded-full bg-pink-400"></span>
+                                    <span class="text-xs text-neutral-400 group-hover:text-white transition-colors">Surat Keluar</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2 animate-bounce">
+            <span class="text-[10px] font-bold uppercase tracking-widest text-neutral-600">Scroll</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-neutral-600"></i>
+        </div>
+    </section>
+
+    <!-- QUICK STATS BAR -->
+    <section class="relative -mt-1 z-10 bg-white border-b border-neutral-200">
+        <div class="max-w-screen-2xl mx-auto px-6 lg:px-10">
+            <div class="grid grid-cols-2 md:grid-cols-5 divide-x divide-neutral-200">
+                <div class="reveal py-6 lg:py-8 px-4 lg:px-8 text-center group hover:bg-neutral-50 transition-colors cursor-default">
+                    <div class="text-3xl font-semibold tracking-tight text-amber-600 mb-1" id="stat-ba">0</div>
+                    <div class="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Berita Acara</div>
+                </div>
+                <div class="reveal py-6 lg:py-8 px-4 lg:px-8 text-center group hover:bg-neutral-50 transition-colors cursor-default" style="transition-delay:100ms">
+                    <div class="text-3xl font-semibold tracking-tight text-blue-600 mb-1" id="stat-skk">0</div>
+                    <div class="text-[10px] font-bold uppercase tracking-widest text-neutral-400">SK Ketua</div>
+                </div>
+                <div class="reveal py-6 lg:py-8 px-4 lg:px-8 text-center group hover:bg-neutral-50 transition-colors cursor-default" style="transition-delay:200ms">
+                    <div class="text-3xl font-semibold tracking-tight text-indigo-600 mb-1" id="stat-sks">0</div>
+                    <div class="text-[10px] font-bold uppercase tracking-widest text-neutral-400">SK Sekretaris</div>
+                </div>
+                <div class="reveal py-6 lg:py-8 px-4 lg:px-8 text-center group hover:bg-neutral-50 transition-colors cursor-default" style="transition-delay:300ms">
+                    <div class="text-3xl font-semibold tracking-tight text-emerald-600 mb-1" id="stat-sm">0</div>
+                    <div class="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Surat Masuk</div>
+                </div>
+                <div class="reveal py-6 lg:py-8 px-4 lg:px-8 text-center group hover:bg-neutral-50 transition-colors cursor-default col-span-2 md:col-span-1" style="transition-delay:400ms">
+                    <div class="text-3xl font-semibold tracking-tight text-pink-600 mb-1" id="stat-sk">0</div>
+                    <div class="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Surat Keluar</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ARSIP SECTION -->
+    <section id="arsip" class="py-24 lg:py-32 bg-neutral-50">
+        <div class="max-w-screen-2xl mx-auto px-6 lg:px-10">
+            <div class="reveal mb-12">
+                <div class="text-[10px] font-bold uppercase tracking-widest text-green-600 mb-3">Pencarian & Penelusuran</div>
+                <h2 class="text-3xl lg:text-5xl font-semibold tracking-tight mb-4">Arsip Dokumen</h2>
+                <p class="text-neutral-500 text-lg max-w-2xl leading-relaxed">Temukan dokumen kearsipan KPU Kabupaten Ende berdasarkan kategori, nomor surat, atau kata kunci perihal.</p>
+            </div>
+
+            <div class="grid lg:grid-cols-12 gap-8">
+                <!-- Sidebar Filter -->
+                <div class="lg:col-span-3 reveal" style="transition-delay:100ms">
+                    <div class="bg-white rounded-2xl border border-neutral-200 p-6 sticky top-28">
+                        <div class="flex items-center gap-2 mb-5">
+                            <i data-lucide="filter" class="w-4 h-4 text-neutral-400"></i>
+                            <span class="text-xs font-bold uppercase tracking-widest text-neutral-400">Filter</span>
+                        </div>
+                        <div class="mb-6">
+                            <label class="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-3 block">Kategori</label>
+                            <div class="flex flex-col gap-1">
+                                <button onclick="setCategory('semua')" class="sidebar-link active text-left px-3 py-2.5 rounded-lg text-sm border-l-2 border-transparent flex items-center justify-between" data-cat="semua">
+                                    <span>Semua Dokumen</span>
+                                    <span class="text-[10px] font-bold text-neutral-400" id="count-semua">0</span>
+                                </button>
+                                <button onclick="setCategory('berita-acara')" class="sidebar-link text-left px-3 py-2.5 rounded-lg text-sm text-neutral-600 border-l-2 border-transparent flex items-center justify-between" data-cat="berita-acara">
+                                    <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Berita Acara</span>
+                                    <span class="text-[10px] font-bold text-neutral-400" id="count-berita-acara">0</span>
+                                </button>
+                                <button onclick="setCategory('sk-ketua')" class="sidebar-link text-left px-3 py-2.5 rounded-lg text-sm text-neutral-600 border-l-2 border-transparent flex items-center justify-between" data-cat="sk-ketua">
+                                    <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-blue-400"></span>SK Ketua</span>
+                                    <span class="text-[10px] font-bold text-neutral-400" id="count-sk-ketua">0</span>
+                                </button>
+                                <button onclick="setCategory('sk-sekretaris')" class="sidebar-link text-left px-3 py-2.5 rounded-lg text-sm text-neutral-600 border-l-2 border-transparent flex items-center justify-between" data-cat="sk-sekretaris">
+                                    <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-indigo-400"></span>SK Sekretaris</span>
+                                    <span class="text-[10px] font-bold text-neutral-400" id="count-sk-sekretaris">0</span>
+                                </button>
+                                <button onclick="setCategory('surat-masuk')" class="sidebar-link text-left px-3 py-2.5 rounded-lg text-sm text-neutral-600 border-l-2 border-transparent flex items-center justify-between" data-cat="surat-masuk">
+                                    <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Surat Masuk</span>
+                                    <span class="text-[10px] font-bold text-neutral-400" id="count-surat-masuk">0</span>
+                                </button>
+                                <button onclick="setCategory('surat-keluar')" class="sidebar-link text-left px-3 py-2.5 rounded-lg text-sm text-neutral-600 border-l-2 border-transparent flex items-center justify-between" data-cat="surat-keluar">
+                                    <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-pink-400"></span>Surat Keluar</span>
+                                    <span class="text-[10px] font-bold text-neutral-400" id="count-surat-keluar">0</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="mb-6">
+                            <label class="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-3 block">Tahun</label>
+                            <select id="filter-tahun" onchange="applyFilters()" class="w-full px-3 py-2.5 bg-neutral-50 border border-neutral-200 rounded-lg text-sm focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/20 transition-all">
+                                <option value="semua">Semua Tahun</option>
+                                <option value="2025">2025</option>
+                                <option value="2024">2024</option>
+                                <option value="2023">2023</option>
+                                <option value="2022">2022</option>
+                            </select>
+                        </div>
+                        <button onclick="resetFilters()" class="w-full px-4 py-2.5 border border-neutral-200 rounded-lg text-xs font-bold uppercase tracking-widest text-neutral-500 hover:border-red-300 hover:text-red-600 hover:bg-red-50 transition-all flex items-center justify-center gap-2">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                            Reset Filter
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Main Content -->
+                <div class="lg:col-span-9 reveal" style="transition-delay:200ms">
+                    <div class="bg-white rounded-2xl border border-neutral-200 p-4 mb-6 flex flex-col sm:flex-row gap-3">
+                        <div class="relative flex-1">
+                            <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400"></i>
+                            <input type="text" id="search-input" placeholder="Cari nomor surat, perihal, pengirim..." class="w-full pl-10 pr-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl text-sm focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-500/20 transition-all" oninput="applyFilters()">
+                        </div>
+                        <select id="sort-select" onchange="applyFilters()" class="px-4 py-3 bg-neutral-50 border border-neutral-200 rounded-xl text-sm focus:outline-none focus:border-green-500 transition-all">
+                            <option value="terbaru">Terbaru</option>
+                            <option value="terlama">Terlama</option>
+                            <option value="nomor-asc">Nomor A-Z</option>
+                            <option value="nomor-desc">Nomor Z-A</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center justify-between mb-4 px-1">
+                        <span class="text-sm text-neutral-500">Menampilkan <strong class="text-neutral-900" id="result-count">0</strong> dokumen</span>
+                        <div class="flex items-center gap-2">
+                            <button onclick="setView('list')" id="view-list" class="w-8 h-8 rounded-lg flex items-center justify-center bg-green-600 text-white transition-all">
+                                <i data-lucide="list" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="setView('grid')" id="view-grid" class="w-8 h-8 rounded-lg flex items-center justify-center bg-neutral-100 text-neutral-500 hover:bg-neutral-200 transition-all">
+                                <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="document-list" class="flex flex-col gap-3"></div>
+                    <div id="empty-state" class="hidden bg-white rounded-2xl border border-neutral-200 p-16 text-center">
+                        <div class="w-16 h-16 rounded-2xl bg-neutral-100 flex items-center justify-center mx-auto mb-5">
+                            <i data-lucide="file-search" class="w-8 h-8 text-neutral-300"></i>
+                        </div>
+                        <h3 class="text-lg font-semibold text-neutral-900 mb-2">Tidak Ada Dokumen</h3>
+                        <p class="text-sm text-neutral-500">Coba ubah kata kunci atau filter pencarian Anda.</p>
+                    </div>
+                    <div id="pagination" class="mt-8 flex items-center justify-center gap-2"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- STATISTIK -->
+    <section id="statistik" class="py-24 lg:py-32 bg-white border-y border-neutral-200">
+        <div class="max-w-screen-2xl mx-auto px-6 lg:px-10">
+            <div class="reveal mb-16 text-center">
+                <div class="text-[10px] font-bold uppercase tracking-widest text-green-600 mb-3">Data & Statistik</div>
+                <h2 class="text-3xl lg:text-5xl font-semibold tracking-tight mb-4">Ringkasan Kearsipan</h2>
+                <p class="text-neutral-500 text-lg max-w-2xl mx-auto leading-relaxed">Gambaran umum jumlah arsip yang dikelola oleh KPU Kabupaten Ende.</p>
+            </div>
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
+                <div class="reveal card-hover bg-gradient-to-br from-amber-50 to-amber-100/50 rounded-2xl border border-amber-200/50 p-6">
+                    <div class="w-12 h-12 rounded-xl bg-amber-500/10 flex items-center justify-center mb-4">
+                        <i data-lucide="scroll-text" class="w-6 h-6 text-amber-600"></i>
+                    </div>
+                    <div class="text-3xl font-semibold tracking-tight text-amber-700 mb-1" id="chart-ba">0</div>
+                    <div class="text-sm text-amber-600 font-medium">Berita Acara</div>
+                    <div class="mt-3 h-1.5 bg-amber-200/50 rounded-full overflow-hidden">
+                        <div class="h-full bg-amber-500 rounded-full transition-all duration-1000" id="bar-ba" style="width:0%"></div>
+                    </div>
+                </div>
+                <div class="reveal card-hover bg-gradient-to-br from-blue-50 to-blue-100/50 rounded-2xl border border-blue-200/50 p-6" style="transition-delay:100ms">
+                    <div class="w-12 h-12 rounded-xl bg-blue-500/10 flex items-center justify-center mb-4">
+                        <i data-lucide="stamp" class="w-6 h-6 text-blue-600"></i>
+                    </div>
+                    <div class="text-3xl font-semibold tracking-tight text-blue-700 mb-1" id="chart-skk">0</div>
+                    <div class="text-sm text-blue-600 font-medium">SK Ketua</div>
+                    <div class="mt-3 h-1.5 bg-blue-200/50 rounded-full overflow-hidden">
+                        <div class="h-full bg-blue-500 rounded-full transition-all duration-1000" id="bar-skk" style="width:0%"></div>
+                    </div>
+                </div>
+                <div class="reveal card-hover bg-gradient-to-br from-indigo-50 to-indigo-100/50 rounded-2xl border border-indigo-200/50 p-6" style="transition-delay:200ms">
+                    <div class="w-12 h-12 rounded-xl bg-indigo-500/10 flex items-center justify-center mb-4">
+                        <i data-lucide="pen-tool" class="w-6 h-6 text-indigo-600"></i>
+                    </div>
+                    <div class="text-3xl font-semibold tracking-tight text-indigo-700 mb-1" id="chart-sks">0</div>
+                    <div class="text-sm text-indigo-600 font-medium">SK Sekretaris</div>
+                    <div class="mt-3 h-1.5 bg-indigo-200/50 rounded-full overflow-hidden">
+                        <div class="h-full bg-indigo-500 rounded-full transition-all duration-1000" id="bar-sks" style="width:0%"></div>
+                    </div>
+                </div>
+                <div class="reveal card-hover bg-gradient-to-br from-emerald-50 to-emerald-100/50 rounded-2xl border border-emerald-200/50 p-6" style="transition-delay:300ms">
+                    <div class="w-12 h-12 rounded-xl bg-emerald-500/10 flex items-center justify-center mb-4">
+                        <i data-lucide="mail" class="w-6 h-6 text-emerald-600"></i>
+                    </div>
+                    <div class="text-3xl font-semibold tracking-tight text-emerald-700 mb-1" id="chart-sm">0</div>
+                    <div class="text-sm text-emerald-600 font-medium">Surat Masuk</div>
+                    <div class="mt-3 h-1.5 bg-emerald-200/50 rounded-full overflow-hidden">
+                        <div class="h-full bg-emerald-500 rounded-full transition-all duration-1000" id="bar-sm" style="width:0%"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="reveal bg-neutral-50 rounded-2xl border border-neutral-200 p-6 lg:p-8">
+                <div class="flex items-center justify-between mb-8">
+                    <div>
+                        <h3 class="text-xl font-semibold tracking-tight">Arsip per Tahun</h3>
+                        <p class="text-sm text-neutral-500 mt-1">Distribusi dokumen berdasarkan tahun pembuatan</p>
+                    </div>
+                </div>
+                <div class="flex items-end gap-4 lg:gap-8 h-48" id="year-chart"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TENTANG -->
+    <section id="tentang" class="py-24 lg:py-32 bg-neutral-950 text-white relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-[500px] h-[500px] bg-green-900/15 rounded-full blur-[100px]"></div>
+        <div class="absolute bottom-0 left-0 w-[400px] h-[400px] bg-green-800/10 rounded-full blur-[100px]"></div>
+        <div class="max-w-screen-2xl mx-auto px-6 lg:px-10 relative">
+            <div class="grid lg:grid-cols-2 gap-16 lg:gap-24">
+                <div class="reveal">
+                    <div class="text-[10px] font-bold uppercase tracking-widest text-green-500 mb-3">Tentang Kami</div>
+                    <h2 class="text-3xl lg:text-5xl font-semibold tracking-tight mb-6">KPU Kabupaten Ende</h2>
+                    <p class="text-neutral-400 text-lg leading-relaxed mb-6">
+                        Komisi Pemilihan Umum Kabupaten Ende merupakan penyelenggara pemilihan umum di tingkat kabupaten yang bertugas melaksanakan pemilihan Presiden dan Wakil Presiden, anggota DPR, DPD, DPRD Provinsi, dan DPRD Kabupaten/Kota.
+                    </p>
+                    <p class="text-neutral-400 leading-relaxed mb-8">
+                        Sistem kearsipan digital ini dikembangkan untuk memudahkan pengelolaan, penelusuran, dan akses terhadap dokumen-dokumen penting KPU Kabupaten Ende secara terstruktur dan efisien.
+                    </p>
+                    <div class="flex flex-col gap-4">
+                        <div class="flex items-start gap-4">
+                            <div class="w-10 h-10 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                <i data-lucide="map-pin" class="w-4 h-4 text-green-400"></i>
+                            </div>
+                            <div>
+                                <div class="text-sm font-semibold mb-0.5">Alamat Kantor</div>
+                                <div class="text-sm text-neutral-400">Jln. Durian, Ende, Nusa Tenggara Timur</div>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-4">
+                            <div class="w-10 h-10 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                <i data-lucide="phone" class="w-4 h-4 text-green-400"></i>
+                            </div>
+                            <div>
+                                <div class="text-sm font-semibold mb-0.5">Telepon</div>
+                                <div class="text-sm text-neutral-400">(0381) 21234</div>
+                            </div>
+                        </div>
+                        <div class="flex items-start gap-4">
+                            <div class="w-10 h-10 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                                <i data-lucide="mail" class="w-4 h-4 text-green-400"></i>
+                            </div>
+                            <div>
+                                <div class="text-sm font-semibold mb-0.5">Email</div>
+                                <div class="text-sm text-neutral-400">kpuende@kpu.go.id</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="reveal" style="transition-delay:200ms">
+                    <div class="bg-white/5 backdrop-blur-sm border border-white/10 rounded-2xl p-6 lg:p-8 h-full flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-xl font-semibold tracking-tight mb-2">Kirim Pesan</h3>
+                            <p class="text-sm text-neutral-400 mb-6">Butuh bantuan terkait akses arsip? Hubungi kami.</p>
+                            <div class="flex flex-col gap-4">
+                                <div>
+                                    <label class="text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-2 block">Nama Lengkap</label>
+                                    <input type="text" id="contact-name" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-green-500/50 focus:ring-2 focus:ring-green-500/20 transition-all" placeholder="Masukkan nama">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-2 block">Email</label>
+                                    <input type="email" id="contact-email" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-green-500/50 focus:ring-2 focus:ring-green-500/20 transition-all" placeholder="email@contoh.com">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-2 block">Pesan</label>
+                                    <textarea id="contact-message" rows="4" class="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-neutral-600 text-sm focus:outline-none focus:border-green-500/50 focus:ring-2 focus:ring-green-500/20 transition-all resize-none" placeholder="Tulis pesan Anda..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="sendContact()" class="mt-6 w-full py-4 bg-green-600 text-white text-xs font-bold uppercase tracking-widest rounded-xl hover:bg-green-500 hover:scale-[1.02] transition-all duration-300 shadow-lg shadow-green-900/30 flex items-center justify-center gap-2">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                            Kirim Pesan
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="bg-neutral-950 border-t border-white/10 py-12">
+        <div class="max-w-screen-2xl mx-auto px-6 lg:px-10">
+            <div class="grid md:grid-cols-3 gap-10 mb-10">
+                <div>
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-9 h-9 bg-green-600 rounded-lg flex items-center justify-center">
+                            <i data-lucide="landmark" class="w-4 h-4 text-white"></i>
+                        </div>
+                        <div>
+                            <div class="text-sm font-bold text-white leading-none">KPU Kabupaten Ende</div>
+                            <div class="text-[10px] font-semibold uppercase tracking-widest text-neutral-500 mt-0.5">Sistem Kearsipan Digital</div>
+                        </div>
+                    </div>
+                    <p class="text-sm text-neutral-500 leading-relaxed">Mengelola arsip secara digital untuk transparansi dan akuntabilitas penyelenggaraan pemilihan umum.</p>
+                </div>
+                <div>
+                    <div class="text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-4">Kategori Arsip</div>
+                    <div class="flex flex-col gap-2">
+                        <a href="#arsip" onclick="setTimeout(function(){setCategory('berita-acara')},300)" class="text-sm text-neutral-400 hover:text-green-400 transition-colors">Berita Acara</a>
+                        <a href="#arsip" onclick="setTimeout(function(){setCategory('sk-ketua')},300)" class="text-sm text-neutral-400 hover:text-green-400 transition-colors">Surat Keputusan Ketua</a>
+                        <a href="#arsip" onclick="setTimeout(function(){setCategory('sk-sekretaris')},300)" class="text-sm text-neutral-400 hover:text-green-400 transition-colors">Surat Keputusan Sekretaris</a>
+                        <a href="#arsip" onclick="setTimeout(function(){setCategory('surat-masuk')},300)" class="text-sm text-neutral-400 hover:text-green-400 transition-colors">Surat Masuk</a>
+                        <a href="#arsip" onclick="setTimeout(function(){setCategory('surat-keluar')},300)" class="text-sm text-neutral-400 hover:text-green-400 transition-colors">Surat Keluar</a>
+                    </div>
+                </div>
+                <div>
+                    <div class="text-[10px] font-bold uppercase tracking-widest text-neutral-500 mb-4">Tautan Eksternal</div>
+                    <div class="flex flex-col gap-2">
+                        <a href="https://kpu.go.id" target="_blank" class="text-sm text-neutral-400 hover:text-green-400 transition-colors flex items-center gap-2">KPU RI <i data-lucide="external-link" class="w-3 h-3"></i></a>
+                        <a href="https://jdih.kpu.go.id" target="_blank" class="text-sm text-neutral-400 hover:text-green-400 transition-colors flex items-center gap-2">JDIH KPU <i data-lucide="external-link" class="w-3 h-3"></i></a>
+                        <a href="https://ntt.kpu.go.id" target="_blank" class="text-sm text-neutral-400 hover:text-green-400 transition-colors flex items-center gap-2">KPU Provinsi NTT <i data-lucide="external-link" class="w-3 h-3"></i></a>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-white/10 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
+                <p class="text-xs text-neutral-600">&copy; 2025 KPU Kabupaten Ende. Seluruh hak cipta dilindungi undang-undang.</p>
+                <p class="text-xs text-neutral-700">Jln. Durian, Ende, Nusa Tenggara Timur</p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+    /* ============================================================
+       DATA ARSIP — 37 dokumen contoh KPU Kab. Ende
+       ============================================================ */
+    var documents = [
+        // — BERITA ACARA —
+        { id:1,  kategori:'berita-acara', nomor:'BA/001/DPK/02/2025', tanggal:'2025-02-15', perihal:'Berita Acara Rapat Pleno Terbuka Rekapitulasi Suara Pemilu 2024 Tingkat Kabupaten Ende', file:'ba-001-dpk-02-2025.pdf', ukuran:'2.4 MB' },
+        { id:2,  kategori:'berita-acara', nomor:'BA/002/DPK/02/2025', tanggal:'2025-02-15', perihal:'Berita Acara Penetapan Hasil Pemilihan Umum Presiden dan Wakil Presiden Tahun 2024', file:'ba-002-dpk-02-2025.pdf', ukuran:'1.8 MB' },
+        { id:3,  kategori:'berita-acara', nomor:'BA/003/DPK/01/2025', tanggal:'2025-01-20', perihal:'Berita Acara Serah Terima Jabatan Ketua KPU Kabupaten Ende Masa Jabatan 2024-2029', file:'ba-003-dpk-01-2025.pdf', ukuran:'1.2 MB' },
+        { id:4,  kategori:'berita-acara', nomor:'BA/015/DPK/11/2024', tanggal:'2024-11-28', perihal:'Berita Acara Rapat Koordinasi Persiapan Pengadaan Logistik Pemilu 2024', file:'ba-015-dpk-11-2024.pdf', ukuran:'3.1 MB' },
+        { id:5,  kategori:'berita-acara', nomor:'BA/008/DPK/06/2024', tanggal:'2024-06-15', perihal:'Berita Acara Pemutakhiran Data Pemilih Berbasis A-KTP Kabupaten Ende', file:'ba-008-dpk-06-2024.pdf', ukuran:'4.5 MB' },
+        { id:6,  kategori:'berita-acara', nomor:'BA/022/DPK/03/2023', tanggal:'2023-03-10', perihal:'Berita Acara Musyawarah Perencanaan Program Kerja KPU Kabupaten Ende Tahun 2023', file:'ba-022-dpk-03-2023.pdf', ukuran:'1.6 MB' },
+        { id:7,  kategori:'berita-acara', nomor:'BA/005/DPK/09/2022', tanggal:'2022-09-20', perihal:'Berita Acara Evaluasi Penyelenggaraan Pemilihan Bupati dan Wakil Bupati Ende 2022', file:'ba-005-dpk-09-2022.pdf', ukuran:'2.8 MB' },
+
+        // — SK KETUA —
+        { id:8,  kategori:'sk-ketua', nomor:'SK/012/KPU-KAB/012/2025', tanggal:'2025-12-05', perihal:'Surat Keputusan Ketua KPU Kabupaten Ende tentang Pembentukan Tim Pengelola Arsip Digital', file:'sk-012-kpu-kab-012-2025.pdf', ukuran:'0.9 MB' },
+        { id:9,  kategori:'sk-ketua', nomor:'SK/008/KPU-KAB/011/2025', tanggal:'2025-11-18', perihal:'Surat Keputusan Ketua KPU Kabupaten Ende tentang Penetapan Jadwal Tahapan Pemilihan Kepala Desa Serentak', file:'sk-008-kpu-kab-011-2025.pdf', ukuran:'1.1 MB' },
+        { id:10, kategori:'sk-ketua', nomor:'SK/003/KPU-KAB/05/2025', tanggal:'2025-05-22', perihal:'Surat Keputusan Ketua KPU Kabupaten Ende tentang Pembentukan Pokja Penyusunan DPT', file:'sk-003-kpu-kab-05-2025.pdf', ukuran:'0.8 MB' },
+        { id:11, kategori:'sk-ketua', nomor:'SK/020/KPU-KAB/10/2024', tanggal:'2024-10-14', perihal:'Surat Keputusan Ketua KPU Kabupaten Ende tentang Pembentukan Sentra Gakkumdu Pemilu 2024', file:'sk-020-kpu-kab-10-2024.pdf', ukuran:'1.3 MB' },
+        { id:12, kategori:'sk-ketua', nomor:'SK/015/KPU-KAB/07/2024', tanggal:'2024-07-30', perihal:'Surat Keputusan Ketua KPU Kabupaten Ende tentang Penetapan TPS dan KPPS Pemilu 2024', file:'sk-015-kpu-kab-07-2024.pdf', ukuran:'5.2 MB' },
+        { id:13, kategori:'sk-ketua', nomor:'SK/010/KPU-KAB/03/2024', tanggal:'2024-03-05', perihal:'Surat Keputusan Ketua KPU Kabupaten Ende tentang Pembentukan PPS di Seluruh Desa/Kelurahan', file:'sk-010-kpu-kab-03-2024.pdf', ukuran:'3.7 MB' },
+        { id:14, kategori:'sk-ketua', nomor:'SK/007/KPU-KAB/11/2023', tanggal:'2023-11-25', perihal:'Surat Keputusan Ketua KPU Kabupaten Ende tentang Pembentukan Panwascam Se-Kabupaten Ende', file:'sk-007-kpu-kab-11-2023.pdf', ukuran:'2.1 MB' },
+        { id:15, kategori:'sk-ketua', nomor:'SK/001/KPU-KAB/01/2022', tanggal:'2022-01-10', perihal:'Surat Keputusan Ketua KPU Kabupaten Ende tentang Struktur Organisasi dan Tata Kerja Sekretariat', file:'sk-001-kpu-kab-01-2022.pdf', ukuran:'1.5 MB' },
+
+        // — SK SEKRETARIS —
+        { id:16, kategori:'sk-sekretaris', nomor:'SK/005/SEK-KPU-KAB/012/2025', tanggal:'2025-12-10', perihal:'Surat Keputusan Sekretaris tentang Penetapan Tim Pelaksana Kegiatan Anggaran TA 2025', file:'sk-005-sek-012-2025.pdf', ukuran:'0.7 MB' },
+        { id:17, kategori:'sk-sekretaris', nomor:'SK/003/SEK-KPU-KAB/09/2025', tanggal:'2025-09-15', perihal:'Surat Keputusan Sekretaris tentang Pembagian Tugas Pegawai Sekretariat KPU Kab. Ende', file:'sk-003-sek-09-2025.pdf', ukuran:'1.0 MB' },
+        { id:18, kategori:'sk-sekretaris', nomor:'SK/010/SEK-KPU-KAB/06/2024', tanggal:'2024-06-20', perihal:'Surat Keputusan Sekretaris tentang Jam Kerja dan Jadwal Piket Selama Masa Pemungutan Suara', file:'sk-010-sek-06-2024.pdf', ukuran:'0.5 MB' },
+        { id:19, kategori:'sk-sekretaris', nomor:'SK/008/SEK-KPU-KAB/04/2024', tanggal:'2024-04-12', perihal:'Surat Keputusan Sekretaris tentang Penunjukan Pengelola Barang Milik Negara', file:'sk-008-sek-04-2024.pdf', ukuran:'0.6 MB' },
+        { id:20, kategori:'sk-sekretaris', nomor:'SK/002/SEK-KPU-KAB/01/2023', tanggal:'2023-01-20', perihal:'Surat Keputusan Sekretaris tentang Penetapan Petugas Pengadaan Barang/Jasa Secara Elektronik', file:'sk-002-sek-01-2023.pdf', ukuran:'0.8 MB' },
+
+        // — SURAT MASUK —
+        { id:21, kategori:'surat-masuk', nomor:'SM/045/KPU-RI/01/2025', tanggal:'2025-01-28', perihal:'Surat dari KPU RI tentang Pedoman Teknis Tata Cara Pencocokan dan Penelitian DPT', pengirim:'KPU RI', file:'sm-045-kpuri-01-2025.pdf', ukuran:'3.2 MB' },
+        { id:22, kategori:'surat-masuk', nomor:'SM/032/KPU-PROV-NTT/02/2025', tanggal:'2025-02-10', perihal:'Surat dari KPU Provinsi NTT tentang Jadwal Koordinasi Penyelenggaraan Pemilu', pengirim:'KPU Provinsi NTT', file:'sm-032-kpuntt-02-2025.pdf', ukuran:'1.4 MB' },
+        { id:23, kategori:'surat-masuk', nomor:'SM/018/BAWASLU-ENDE/11/2024', tanggal:'2024-11-20', perihal:'Surat dari Bawaslu Kab. Ende tentang Pengawasan Distribusi Logistik Pemilu', pengirim:'Bawaslu Kab. Ende', file:'sm-018-bawaslu-11-2024.pdf', ukuran:'1.9 MB' },
+        { id:24, kategori:'surat-masuk', nomor:'SM/075/SEKDA-ENDE/09/2024', tanggal:'2024-09-15', perihal:'Surat dari Sekretaris Daerah Kab. Ende tentang Kerjasama Penggunaan Aset Daerah untuk TPS', pengirim:'Sekretaris Daerah Kab. Ende', file:'sm-075-sekda-09-2024.pdf', ukuran:'1.1 MB' },
+        { id:25, kategori:'surat-masuk', nomor:'SM/055/KEJATI-NTT/08/2024', tanggal:'2024-08-22', perihal:'Surat dari Kejati NTT tentang Koordinasi Penanganan Pelanggaran Pidana Pemilu', pengirim:'Kejaksaan Tinggi NTT', file:'sm-055-kejati-08-2024.pdf', ukuran:'0.9 MB' },
+        { id:26, kategori:'surat-masuk', nomor:'SM/090/POLRES-ENDE/07/2024', tanggal:'2024-07-10', perihal:'Surat dari Kapolres Ende tentang Pengamanan Distribusi Surat Suara', pengirim:'Polres Ende', file:'sm-090-polres-07-2024.pdf', ukuran:'0.7 MB' },
+        { id:27, kategori:'surat-masuk', nomor:'SM/012/KEMENDAGRI/04/2023', tanggal:'2023-04-05', perihal:'Surat dari Kemendagri tentang Penyerahan Data Penduduk untuk Pemutakhiran DPT', pengirim:'Kemendagri RI', file:'sm-012-kemendagri-04-2023.pdf', ukuran:'2.3 MB' },
+        { id:28, kategori:'surat-masuk', nomor:'SM/040/DISKOMINFO-ENDE/06/2022', tanggal:'2022-06-18', perihal:'Surat dari Dinas Kominfo Kab. Ende tentang Dukungan Infrastruktur IT Pemilu', pengirim:'Dinas Kominfo Kab. Ende', file:'sm-040-diskominfo-06-2022.pdf', ukuran:'1.0 MB' },
+
+        // — SURAT KELUAR —
+        { id:29, kategori:'surat-keluar', nomor:'SKL/067/KPU-KAB-ENDE/012/2025', tanggal:'2025-12-12', perihal:'Surat Pemberitahuan kepada Pemda Kab. Ende tentang Pelaksanaan Sosialisasi Pemilu', tujuan:'Pemda Kab. Ende', file:'skl-067-12-2025.pdf', ukuran:'0.6 MB' },
+        { id:30, kategori:'surat-keluar', nomor:'SKL/055/KPU-KAB-ENDE/11/2025', tanggal:'2025-11-25', perihal:'Surat Undangan Rapat Koordinasi dengan Partai Politik Peserta Pemilu', tujuan:'Partai Politik Peserta Pemilu', file:'skl-055-11-2025.pdf', ukuran:'0.5 MB' },
+        { id:31, kategori:'surat-keluar', nomor:'SKL/048/KPU-KAB-ENDE/10/2024', tanggal:'2024-10-30', perihal:'Surat Permohonan Bantuan Pengamanan Kegiatan Pemungutan Suara', tujuan:'Polres Ende', file:'skl-048-10-2024.pdf', ukuran:'0.4 MB' },
+        { id:32, kategori:'surat-keluar', nomor:'SKL/039/KPU-KAB-ENDE/09/2024', tanggal:'2024-09-20', perihal:'Surat Laporan Progress Persiapan Penyelenggaraan Pemilu 2024', tujuan:'KPU Provinsi NTT', file:'skl-039-09-2024.pdf', ukuran:'2.1 MB' },
+        { id:33, kategori:'surat-keluar', nomor:'SKL/025/KPU-KAB-ENDE/07/2024', tanggal:'2024-07-15', perihal:'Surat Pemberitahuan Penetapan Daftar Pemilih Tetap (DPT) Pemilu 2024', tujuan:'KPU RI, KPU Prov. NTT, Bawaslu', file:'skl-025-07-2024.pdf', ukuran:'8.4 MB' },
+        { id:34, kategori:'surat-keluar', nomor:'SKL/018/KPU-KAB-ENDE/05/2024', tanggal:'2024-05-08', perihal:'Surat Permohonan Pinjam Pakai Gedung untuk Penyimpanan Logistik Pemilu', tujuan:'Sekretaris Daerah Kab. Ende', file:'skl-018-05-2024.pdf', ukuran:'0.3 MB' },
+        { id:35, kategori:'surat-keluar', nomor:'SKL/012/KPU-KAB-ENDE/03/2024', tanggal:'2024-03-20', perihal:'Surat Edaran tentang Mekanisme Pendaftaran Pemantau Pemilu 2024', tujuan:'Masyarakat, Lembaga Swadaya Masyarakat', file:'skl-012-03-2024.pdf', ukuran:'0.8 MB' },
+        { id:36, kategori:'surat-keluar', nomor:'SKL/005/KPU-KAB-ENDE/01/2023', tanggal:'2023-01-30', perihal:'Surat Laporan Kinerja KPU Kabupaten Ende Tahun Anggaran 2022', tujuan:'KPU RI', file:'skl-005-01-2023.pdf', ukuran:'4.2 MB' },
+        { id:37, kategori:'surat-keluar', nomor:'SKL/098/KPU-KAB-ENDE/12/2022', tanggal:'2022-12-28', perihal:'Surat Pemberitahuan Hasil Evaluasi Penyelenggaraan Pilkada Ende 2022', tujuan:'KPU Provinsi NTT', file:'skl-098-12-2022.pdf', ukuran:'3.5 MB' }
+    ];
+
+    /* ============================================================
+       STATE
+       ============================================================ */
+    var currentCategory = 'semua';
+    var currentView = 'list';
+    var currentPage = 1;
+    var perPage = 8;
+
+    /* ============================================================
+       HELPERS
+       ============================================================ */
+    var kategoriLabels = {
+        'berita-acara': 'Berita Acara',
+        'sk-ketua': 'SK Ketua',
+        'sk-sekretaris': 'SK Sekretaris',
+        'surat-masuk': 'Surat Masuk',
+        'surat-keluar': 'Surat Keluar'
+    };
+    var kategoriBadges = {
+        'berita-acara': 'badge-berita',
+        'sk-ketua': 'badge-sk-ketua',
+        'sk-sekretaris': 'badge-sk-sekretaris',
+        'surat-masuk': 'badge-surat-masuk',
+        'surat-keluar': 'badge-surat-keluar'
+    };
+    var kategoriIcons = {
+        'berita-acara': 'scroll-text',
+        'sk-ketua': 'stamp',
+        'sk-sekretaris': 'pen-tool',
+        'surat-masuk': 'inbox',
+        'surat-keluar': 'send'
+    };
+
+    function formatDate(dateStr) {
+        var d = new Date(dateStr);
+        return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    function showToast(message, type) {
+        type = type || 'success';
+        var container = document.getElementById('toast-container');
+        var toast = document.createElement('div');
+        var colors = { success: 'bg-green-600', info: 'bg-blue-600', error: 'bg-red-600' };
+        var icons = { success: 'check-circle', info: 'info', error: 'alert-circle' };
+        toast.className = 'toast ' + (colors[type] || colors.info) + ' text-white px-5 py-3.5 rounded-xl shadow-2xl flex items-center gap-3 min-w-[280px]';
+        toast.innerHTML = '<i data-lucide="' + (icons[type] || icons.info) + '" class="w-5 h-5 flex-shrink-0"></i><span class="text-sm font-medium">' + message + '</span>';
+        container.appendChild(toast);
+        lucide.createIcons({ nodes: [toast] });
+        setTimeout(function() {
+            toast.style.animation = 'toastOut 0.3s ease forwards';
+            setTimeout(function() { toast.remove(); }, 300);
+        }, 3000);
+    }
+
+    /* ============================================================
+       FILTER & RENDER
+       ============================================================ */
+    function getFilteredDocs() {
+        var search = document.getElementById('search-input').value.toLowerCase().trim();
+        var tahun = document.getElementById('filter-tahun').value;
+        var sort = document.getElementById('sort-select').value;
+
+        var filtered = documents.filter(function(doc) {
+            if (currentCategory !== 'semua' && doc.kategori !== currentCategory) return false;
+            if (tahun !== 'semua' && doc.tanggal.indexOf(tahun) !== 0) return false;
+            if (search) {
+                var haystack = (doc.nomor + ' ' + doc.perihal + ' ' + (doc.pengirim || '') + ' ' + (doc.tujuan || '')).toLowerCase();
+                if (haystack.indexOf(search) === -1) return false;
+            }
+            return true;
+        });
+
+        filtered.sort(function(a, b) {
+            if (sort === 'terbaru') return new Date(b.tanggal) - new Date(a.tanggal);
+            if (sort === 'terlama') return new Date(a.tanggal) - new Date(b.tanggal);
+            if (sort === 'nomor-asc') return a.nomor.localeCompare(b.nomor);
+            if (sort === 'nomor-desc') return b.nomor.localeCompare(a.nomor);
+            return 0;
+        });
+
+        return filtered;
+    }
+
+    function renderDocuments() {
+        var filtered = getFilteredDocs();
+        var totalPages = Math.ceil(filtered.length / perPage);
+        if (currentPage > totalPages) currentPage = Math.max(1, totalPages);
+        var start = (currentPage - 1) * perPage;
+        var pageDocs = filtered.slice(start, start + perPage);
+
+        var listEl = document.getElementById('document-list');
+        var emptyEl = document.getElementById('empty-state');
+        var countEl = document.getElementById('result-count');
+
+        countEl.textContent = filtered.length;
+
+        if (pageDocs.length === 0) {
+            listEl.innerHTML = '';
+            listEl.className = '';
+            emptyEl.classList.remove('hidden');
+            document.getElementById('pagination').innerHTML = '';
+            return;
+        }
+
+        emptyEl.classList.add('hidden');
+
+        if (currentView === 'list') {
+            listEl.className = 'flex flex-col gap-3';
+            var html = '';
+            for (var i = 0; i < pageDocs.length; i++) {
+                var doc = pageDocs[i];
+                html += '<div class="table-row bg-white rounded-xl border border-neutral-200 p-4 lg:p-5 cursor-pointer" onclick="openDetail(' + doc.id + ')">'
+                    + '<div class="flex items-start gap-4">'
+                    + '<div class="w-10 h-10 rounded-lg bg-neutral-100 flex items-center justify-center flex-shrink-0 mt-0.5">'
+                    + '<i data-lucide="' + kategoriIcons[doc.kategori] + '" class="w-5 h-5 text-neutral-400"></i>'
+                    + '</div>'
+                    + '<div class="flex-1 min-w-0">'
+                    + '<div class="flex flex-wrap items-center gap-2 mb-1.5">'
+                    + '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ' + kategoriBadges[doc.kategori] + '">' + kategoriLabels[doc.kategori] + '</span>'
+                    + '<span class="text-[11px] text-neutral-400 font-mono">' + doc.nomor + '</span>'
+                    + '</div>'
+                    + '<h3 class="text-sm font-semibold text-neutral-900 leading-snug mb-2 line-clamp-2">' + doc.perihal + '</h3>'
+                    + '<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-400">'
+                    + '<span class="flex items-center gap-1"><i data-lucide="calendar" class="w-3 h-3"></i> ' + formatDate(doc.tanggal) + '</span>'
+                    + (doc.pengirim ? '<span class="flex items-center gap-1"><i data-lucide="user" class="w-3 h-3"></i> ' + doc.pengirim + '</span>' : '')
+                    + (doc.tujuan ? '<span class="flex items-center gap-1"><i data-lucide="user-check" class="w-3 h-3"></i> ' + doc.tujuan + '</span>' : '')
+                    + '<span class="flex items-center gap-1"><i data-lucide="file" class="w-3 h-3"></i> ' + doc.ukuran + '</span>'
+                    + '</div></div>'
+                    + '<div class="flex-shrink-0 hidden sm:flex items-center gap-2">'
+                    + '<button onclick="event.stopPropagation(); showToast(\'Fitur unduh memerlukan login\', \'info\')" class="w-9 h-9 rounded-lg border border-neutral-200 flex items-center justify-center hover:bg-green-50 hover:border-green-300 hover:text-green-600 transition-all" title="Unduh">'
+                    + '<i data-lucide="download" class="w-4 h-4"></i></button>'
+                    + '<i data-lucide="chevron-right" class="w-4 h-4 text-neutral-300"></i>'
+                    + '</div></div></div>';
+            }
+            listEl.innerHTML = html;
+        } else {
+            listEl.className = 'grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4';
+            var html2 = '';
+            for (var j = 0; j < pageDocs.length; j++) {
+                var d = pageDocs[j];
+                html2 += '<div class="card-hover bg-white rounded-xl border border-neutral-200 p-5 cursor-pointer flex flex-col" onclick="openDetail(' + d.id + ')">'
+                    + '<div class="flex items-center justify-between mb-4">'
+                    + '<div class="w-10 h-10 rounded-lg bg-neutral-100 flex items-center justify-center">'
+                    + '<i data-lucide="' + kategoriIcons[d.kategori] + '" class="w-5 h-5 text-neutral-400"></i>'
+                    + '</div>'
+                    + '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ' + kategoriBadges[d.kategori] + '">' + kategoriLabels[d.kategori] + '</span>'
+                    + '</div>'
+                    + '<div class="text-[11px] text-neutral-400 font-mono mb-2">' + d.nomor + '</div>'
+                    + '<h3 class="text-sm font-semibold text-neutral-900 leading-snug mb-3 flex-1 line-clamp-3">' + d.perihal + '</h3>'
+                    + '<div class="flex items-center justify-between pt-3 border-t border-neutral-100">'
+                    + '<span class="text-xs text-neutral-400">' + formatDate(d.tanggal) + '</span>'
+                    + '<button onclick="event.stopPropagation(); showToast(\'Fitur unduh memerlukan login\', \'info\')" class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-green-50 hover:text-green-600 transition-all">'
+                    + '<i data-lucide="download" class="w-4 h-4"></i></button>'
+                    + '</div></div>';
+            }
+            listEl.innerHTML = html2;
+        }
+
+        renderPagination(totalPages);
+        lucide.createIcons({ nodes: [listEl] });
+    }
+
+    function renderPagination(totalPages) {
+        var pagEl = document.getElementById('pagination');
+        if (totalPages <= 1) { pagEl.innerHTML = ''; return; }
+        var html = '<button onclick="goPage(' + (currentPage - 1) + ')" class="w-9 h-9 rounded-lg border border-neutral-200 flex items-center justify-center text-neutral-400 hover:bg-neutral-100 transition-all ' + (currentPage === 1 ? 'opacity-40 pointer-events-none' : '') + '"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>';
+        for (var i = 1; i <= totalPages; i++) {
+            if (i === currentPage) {
+                html += '<button class="w-9 h-9 rounded-lg bg-green-600 text-white text-xs font-bold flex items-center justify-center">' + i + '</button>';
+            } else {
+                html += '<button onclick="goPage(' + i + ')" class="w-9 h-9 rounded-lg border border-neutral-200 text-neutral-500 text-xs font-bold flex items-center justify-center hover:bg-neutral-100 transition-all">' + i + '</button>';
+            }
+        }
+        html += '<button onclick="goPage(' + (currentPage + 1) + ')" class="w-9 h-9 rounded-lg border border-neutral-200 flex items-center justify-center text-neutral-400 hover:bg-neutral-100 transition-all ' + (currentPage === totalPages ? 'opacity-40 pointer-events-none' : '') + '"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>';
+        pagEl.innerHTML = html;
+        lucide.createIcons({ nodes: [pagEl] });
+    }
+
+    function goPage(page) {
+        currentPage = page;
+        renderDocuments();
+        document.getElementById('arsip').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function setCategory(cat) {
+        currentCategory = cat;
+        currentPage = 1;
+        var links = document.querySelectorAll('.sidebar-link');
+        for (var i = 0; i < links.length; i++) {
+            links[i].classList.remove('active');
+            if (links[i].getAttribute('data-cat') === cat) links[i].classList.add('active');
+        }
+        applyFilters();
+    }
+
+    function setView(view) {
+        currentView = view;
+        document.getElementById('view-list').className = 'w-8 h-8 rounded-lg flex items-center justify-center transition-all ' + (view === 'list' ? 'bg-green-600 text-white' : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200');
+        document.getElementById('view-grid').className = 'w-8 h-8 rounded-lg flex items-center justify-center transition-all ' + (view === 'grid' ? 'bg-green-600 text-white' : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200');
+        renderDocuments();
+    }
+
+    function applyFilters() {
+        currentPage = 1;
+        renderDocuments();
+    }
+
+    function resetFilters() {
+        currentCategory = 'semua';
+        currentPage = 1;
+        document.getElementById('search-input').value = '';
+        document.getElementById('filter-tahun').value = 'semua';
+        document.getElementById('sort-select').value = 'terbaru';
+        var links = document.querySelectorAll('.sidebar-link');
+        for (var i = 0; i < links.length; i++) {
+            links[i].classList.remove('active');
+            if (links[i].getAttribute('data-cat') === 'semua') links[i].classList.add('active');
+        }
+        renderDocuments();
+        showToast('Filter telah direset', 'info');
+    }
+
+    function filterFromHero(cat) {
+        setCategory(cat);
+        document.getElementById('arsip').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function heroSearch() {
+        var val = document.getElementById('hero-search').value;
+        document.getElementById('search-input').value = val;
+        setCategory('semua');
+        document.getElementById('arsip').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    /* ============================================================
+       MODAL
+       ============================================================ */
+    function openDetail(id) {
+        var doc = null;
+        for (var i = 0; i < documents.length; i++) {
+            if (documents[i].id === id) { doc = documents[i]; break; }
+        }
+        if (!doc) return;
+
+        var body = document.getElementById('modal-body');
+        var extraFields = '';
+        if (doc.pengirim) {
+            extraFields += '<div class="bg-neutral-50 rounded-xl p-4"><div class="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-1">Pengirim</div><div class="text-sm font-medium flex items-center gap-2"><i data-lucide="user" class="w-4 h-4 text-neutral-400"></i> ' + doc.pengirim + '</div></div>';
+        }
+        if (doc.tujuan) {
+            extraFields += '<div class="bg-neutral-50 rounded-xl p-4"><div class="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-1">Tujuan</div><div class="text-sm font-medium flex items-center gap-2"><i data-lucide="user-check" class="w-4 h-4 text-neutral-400"></i> ' + doc.tujuan + '</div></div>';
+        }
+
+        body.innerHTML = '<div class="p-6 lg:p-8">'
+            + '<div class="flex items-start justify-between mb-6">'
+            + '<div class="flex items-center gap-3">'
+            + '<div class="w-12 h-12 rounded-xl bg-neutral-100 flex items-center justify-center"><i data-lucide="' + kategoriIcons[doc.kategori] + '" class="w-6 h-6 text-neutral-500"></i></div>'
+            + '<div><span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ' + kategoriBadges[doc.kategori] + '">' + kategoriLabels[doc.kategori] + '</span>'
+            + '<div class="text-xs text-neutral-400 font-mono mt-1">' + doc.nomor + '</div></div></div>'
+            + '<button onclick="closeModal()" class="w-9 h-9 rounded-lg hover:bg-neutral-100 flex items-center justify-center transition-colors"><i data-lucide="x" class="w-5 h-5 text-neutral-400"></i></button>'
+            + '</div>'
+            + '<h2 class="text-xl font-semibold tracking-tight mb-6 leading-snug">' + doc.perihal + '</h2>'
+            + '<div class="grid grid-cols-2 gap-4 mb-6">'
+            + '<div class="bg-neutral-50 rounded-xl p-4"><div class="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-1">Tanggal</div><div class="text-sm font-medium flex items-center gap-2"><i data-lucide="calendar" class="w-4 h-4 text-neutral-400"></i> ' + formatDate(doc.tanggal) + '</div></div>'
+            + '<div class="bg-neutral-50 rounded-xl p-4"><div class="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-1">Ukuran File</div><div class="text-sm font-medium flex items-center gap-2"><i data-lucide="hard-drive" class="w-4 h-4 text-neutral-400"></i> ' + doc.ukuran + '</div></div>'
+            + extraFields
+            + '</div>'
+            + '<div class="bg-neutral-50 rounded-xl p-4 mb-6"><div class="text-[10px] font-bold uppercase tracking-widest text-neutral-400 mb-2">Nama File</div>'
+            + '<div class="flex items-center gap-3"><div class="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center flex-shrink-0"><i data-lucide="file-text" class="w-5 h-5 text-red-500"></i></div>'
+            + '<div class="flex-1 min-w-0"><div class="text-sm font-medium text-neutral-900 truncate">' + doc.file + '</div><div class="text-xs text-neutral-400">PDF Document</div></div></div></div>'
+            + '<div class="flex gap-3">'
+            + '<button onclick="showToast(\'Fitur unduh memerlukan login\', \'info\')" class="flex-1 py-3.5 bg-green-600 text-white text-xs font-bold uppercase tracking-widest rounded-xl hover:bg-green-500 transition-all flex items-center justify-center gap-2"><i data-lucide="download" class="w-4 h-4"></i> Unduh Dokumen</button>'
+            + '<button onclick="closeModal()" class="px-6 py-3.5 border border-neutral-200 text-neutral-600 text-xs font-bold uppercase tracking-widest rounded-xl hover:bg-neutral-50 transition-all">Tutup</button>'
+            + '</div></div>';
+
+        document.getElementById('detail-modal').classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        lucide.createIcons({ nodes: [body] });
+    }
+
+    function closeModal() {
+        document.getElementById('detail-modal').classList.add('hidden');
+        document.body.style.overflow = '';
+    }
+
+    /* ============================================================
+       CONTACT
+       ============================================================ */
+    function sendContact() {
+        var name = document.getElementById('contact-name').value.trim();
+        var email = document.getElementById('contact-email').value.trim();
+        var message = document.getElementById('contact-message').value.trim();
+        if (!name || !email || !message) { showToast('Mohon lengkapi semua kolom', 'error'); return; }
+        if (email.indexOf('@') === -1) { showToast('Format email tidak valid', 'error'); return; }
+        showToast('Pesan berhasil dikirim!', 'success');
+        document.getElementById('contact-name').value = '';
+        document.getElementById('contact-email').value = '';
+        document.getElementById('contact-message').value = '';
+    }
+
+    /* ============================================================
+       MOBILE MENU
+       ============================================================ */
+    function toggleMobileMenu() {
+        document.getElementById('mobile-menu').classList.toggle('hidden');
+    }
+    function closeMobileMenu() {
+        document.getElementById('mobile-menu').classList.add('hidden');
+    }
+
+    /* ============================================================
+       COUNTER ANIMATION
+       ============================================================ */
+    function animateCounter(el, target) {
+        var duration = 1500;
+        var start = 0;
+        var step = target / (duration / 16);
+        var timer = setInterval(function() {
+            start += step;
+            if (start >= target) { el.textContent = target; clearInterval(timer); }
+            else { el.textContent = Math.floor(start); }
+        }, 16);
+    }
+
+    /* ============================================================
+       COUNTS & CHART
+       ============================================================ */
+    function getCounts() {
+        return {
+            'semua': documents.length,
+            'berita-acara': documents.filter(function(d){ return d.kategori === 'berita-acara'; }).length,
+            'sk-ketua': documents.filter(function(d){ return d.kategori === 'sk-ketua'; }).length,
+            'sk-sekretaris': documents.filter(function(d){ return d.kategori === 'sk-sekretaris'; }).length,
+            'surat-masuk': documents.filter(function(d){ return d.kategori === 'surat-masuk'; }).length,
+            'surat-keluar': documents.filter(function(d){ return d.kategori === 'surat-keluar'; }).length
+        };
+    }
+
+    function updateSidebarCounts() {
+        var c = getCounts();
+        var keys = ['semua','berita-acara','sk-ketua','sk-sekretaris','surat-masuk','surat-keluar'];
+        for (var i = 0; i < keys.length; i++) {
+            var el = document.getElementById('count-' + keys[i]);
+            if (el) el.textContent = c[keys[i]];
+        }
+    }
+
+    function renderYearChart() {
+        var years = ['2022','2023','2024','2025'];
+        var yearCounts = [];
+        var maxVal = 0;
+        for (var i = 0; i < years.length; i++) {
+            var cnt = documents.filter(function(d){ return d.tanggal.indexOf(years[i]) === 0; }).length;
+            yearCounts.push(cnt);
+            if (cnt > maxVal) maxVal = cnt;
+        }
+        var chartEl = document.getElementById('year-chart');
+        var html = '';
+        for (var j = 0; j < years.length; j++) {
+            var height = maxVal > 0 ? (yearCounts[j] / maxVal) * 100 : 0;
+            var minH = yearCounts[j] > 0 ? '8px' : '0px';
+            html += '<div class="flex-1 flex flex-col items-center gap-3">'
+                + '<div class="text-sm font-bold text-neutral-900">' + yearCounts[j] + '</div>'
+                + '<div class="w-full max-w-[80px] bg-neutral-200/50 rounded-lg overflow-hidden flex-1 flex items-end">'
+                + '<div class="w-full bg-gradient-to-t from-green-600 to-green-400 rounded-lg transition-all duration-1000" style="height:' + height + '%;min-height:' + minH + '"></div>'
+                + '</div>'
+                + '<div class="text-xs font-bold text-neutral-400">' + years[j] + '</div>'
+                + '</div>';
+        }
+        chartEl.innerHTML = html;
+    }
+
+    /* ============================================================
+       SCROLL REVEAL
+       ============================================================ */
+    var revealObserver = new IntersectionObserver(function(entries) {
+        for (var i = 0; i < entries.length; i++) {
+            if (entries[i].isIntersecting) {
+                entries[i].target.classList.add('active');
+                revealObserver.unobserve(entries[i].target);
+            }
+        }
+    }, { threshold: 0.15, rootMargin: '0px 0px -50px 0px' });
+
+    /* ============================================================
+       HEADER SCROLL
+       ============================================================ */
+    window.addEventListener('scroll', function() {
+        var header = document.getElementById('header');
+        if (window.scrollY > 20) {
+            header.classList.add('py-3','bg-white/90','backdrop-blur-md','border-neutral-200','shadow-sm');
+            header.classList.remove('py-5','border-transparent');
+        } else {
+            header.classList.remove('py-3','bg-white/90','backdrop-blur-md','border-neutral-200','shadow-sm');
+            header.classList.add('py-5','border-transparent');
+        }
+    });
+
+    /* ============================================================
+       STATS COUNTER TRIGGER
+       ============================================================ */
+    var statsTriggered = false;
+    var statsObserver = new IntersectionObserver(function(entries) {
+        for (var i = 0; i < entries.length; i++) {
+            if (entries[i].isIntersecting && !statsTriggered) {
+                statsTriggered = true;
+                var c = getCounts();
+                animateCounter(document.getElementById('stat-ba'), c['berita-acara']);
+                animateCounter(document.getElementById('stat-skk'), c['sk-ketua']);
+                animateCounter(document.getElementById('stat-sks'), c['sk-sekretaris']);
+                animateCounter(document.getElementById('stat-sm'), c['surat-masuk']);
+                animateCounter(document.getElementById('stat-sk'), c['surat-keluar']);
+                statsObserver.unobserve(entries[i].target);
+            }
+        }
+    }, { threshold: 0.5 });
+
+    var chartTriggered = false;
+    var chartObserver = new IntersectionObserver(function(entries) {
+        for (var i = 0; i < entries.length; i++) {
+            if (entries[i].isIntersecting && !chartTriggered) {
+                chartTriggered = true;
+                var c = getCounts();
+                var vals = [c['berita-acara'], c['sk-ketua'], c['sk-sekretaris'], c['surat-masuk']];
+                var maxV = Math.max.apply(null, vals);
+                animateCounter(document.getElementById('chart-ba'), vals[0]);
+                animateCounter(document.getElementById('chart-skk'), vals[1]);
+                animateCounter(document.getElementById('chart-sks'), vals[2]);
+                animateCounter(document.getElementById('chart-sm'), vals[3]);
+                setTimeout(function() {
+                    document.getElementById('bar-ba').style.width = (vals[0] / maxV * 100) + '%';
+                    document.getElementById('bar-skk').style.width = (vals[1] / maxV * 100) + '%';
+                    document.getElementById('bar-sks').style.width = (vals[2] / maxV * 100) + '%';
+                    document.getElementById('bar-sm').style.width = (vals[3] / maxV * 100) + '%';
+                }, 300);
+                chartObserver.unobserve(entries[i].target);
+            }
+        }
+    }, { threshold: 0.3 });
+
+    /* ============================================================
+       KEYBOARD
+       ============================================================ */
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeModal();
+    });
+
+    /* ============================================================
+       BOOT
+       ============================================================ */
+    document.addEventListener('DOMContentLoaded', function() {
+        lucide.createIcons();
+        updateSidebarCounts();
+        renderDocuments();
+        renderYearChart();
+
+        var reveals = document.querySelectorAll('.reveal');
+        for (var i = 0; i < reveals.length; i++) revealObserver.observe(reveals[i]);
+
+        var statsBar = document.getElementById('stat-ba');
+        if (statsBar) statsObserver.observe(statsBar.closest('section'));
+
+        var chartBa = document.getElementById('chart-ba');
+        if (chartBa) chartObserver.observe(chartBa.closest('section'));
+    });
+    </script>
+</body>
+</html>
